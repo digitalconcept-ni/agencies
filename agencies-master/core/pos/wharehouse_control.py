@@ -6,6 +6,8 @@ COMPANY = {
         'control_stock': False
     },
     "mac": {
-        'control_stock': False
+        'control_stock': True
+    },"laexcelencia": {
+        'control_stock': True
     },
 }
