@@ -7,7 +7,8 @@ COMPANY = {
     },
     "mac": {
         'control_stock': True
-    },"laexcelencia": {
+    },
+    "barberialaexcelencia": {
         'control_stock': True
     },
 }
