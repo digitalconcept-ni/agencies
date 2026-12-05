@@ -298,9 +298,7 @@ class SaleCreateView(deviceVerificationMixin, ExistsCompanyMixin, ValidatePermis
                     # Verificar la opcion de llevar el control del stock de la empresa
                     # company = cache.get(f'cache_{request.tenant.id}')
                     # controlStock = bool(company)
-                    print(request.tenant)
                     controlStock = bool(COMPANY.get(f'{request.tenant}').get('control_stock'))
-                    print(controlStock)
 
                     if controlStock:
                         # product_warehouse = ProductWarehouse.objects.filter(
