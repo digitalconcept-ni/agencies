@@ -32,43 +32,6 @@ $(function () {
         placeholder: 'Buscar cliente (Nombre o cédula)',
         minimumInputLength: 1,
     })
-        .on('select2:select', function (e) {
-            var data = e.params.data;
-
-            $.ajax({
-                url: window.location.pathname,
-                type: 'POST',
-                data: {'action': 'search_if_exits_client', 'id_client': data.id},
-                dataType: 'json',
-                headers: {
-                    'X-CSRFToken': csrftoken
-                }
-            }).done(function (data) {
-                if (data.exists) {
-                    Swal.fire({
-                        title: "Notificación",
-                        text: "El cliente seleccionado ya cuenta con una venta",
-                        icon: "warning",
-                        confirmButtonColor: "#3085d6",
-                        confirmButtonText: "Ok!"
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            location.href = data.success_url;
-                        }
-                    });
-                }
-                // else {
-                //     var lat = e.params.data.lat;
-                //     console.log(lat)
-                //     if (lat != null || lat != undefined) {
-                //         coordClient = true;
-                //     } else {
-                //         coordClient = false;
-                //     }
-                // }
-
-            })
-        });
 
 
     $('.btnAddClient').on('click', function () {

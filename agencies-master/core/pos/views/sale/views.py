@@ -648,71 +648,15 @@ class SaleCreateView(deviceVerificationMixin, ExistsCompanyMixin, ValidatePermis
                     sale.calculate_invoice()
 
                 data = {'id': sale.id}
-
-                    # sale_product_create = []
-                    # warehouse_update = []
-                    #
-                    # if controlStock:
-                    #     # 1. Preparación: Extraer los IDs necesarios del listado de productos.
-                    #     product_ids = [int(p['id']) for p in products]
-                    #     warehouse_ids = [int(p['warehouse_id']) for p in products]
-                    #
-                    #     # 2. Consulta Única: Obtener todos los ProductWarehouse relevantes de una sola vez.
-                    #     product_warehouses = ProductWarehouse.objects.filter(
-                    #         product_id__in=product_ids,
-                    #         warehouse_id__in=warehouse_ids
-                    #     )
-                    #
-                    #     # 3. Mapeo para Acceso Rápido: Crear un diccionario para búsquedas instantáneas.
-                    #     # La clave será una tupla (product_id, warehouse_id) para una identificación única.
-                    #     pw_map = {
-                    #         (pw.product_id, pw.warehouse_id): pw for pw in product_warehouses
-                    #     }
-                    #
-                    # for p in products:
-                    #     sp = SaleProduct(
-                    #         sale_id=sale.id,
-                    #         product_id=int(p['id']),
-                    #         warehouse_id=int(p['warehouse_id']) if p['warehouse_id'] else None,
-                    #         cant=int(p['cant']),
-                    #         price=float(p['pvp']),
-                    #         subtotal=float(p['subtotal']),
-                    #         applied_price=str(p['applied_price'])
-                    #     )
-                    #     sale_product_create.append(sp)
-                    #
-                    #     if controlStock:
-                    #         # Búsqueda en el diccionario (extremadamente rápida, sin acceso a BD)
-                    #         product_warehouse = pw_map.get((int(p['id']), int(p['warehouse_id'])))
-                    #
-                    #         if product_warehouse:
-                    #             # Actualizamos el stock del objeto en memoria
-                    #             product_warehouse.stock -= int(p['cant'])
-                    #             warehouse_update.append(product_warehouse)
-                    #
-                    # # Agregamos el detalle de la venta
-                    # SaleProduct.objects.bulk_create(sale_product_create)
-                    # if controlStock:
-                    #     # Actualizamos los porductos vendidos en la bodega central
-                    #     ProductWarehouse.objects.bulk_update(warehouse_update, ['stock'])
-                    # sale.calculate_invoice()
-
-                    # if request.POST['coords'] != 'false':
-                    #     # PARTE PARA GUARDAR LA GEOLOCALIZACION DEL CLIENTE
-                    #     if request.POST['lat'] != ' ' and request.POST['lng'] != ' ':
-                    #         sale.client.lat = request.POST['lat']
-                    #         sale.client.lng = request.POST['lng']
-                    #         sale.client.save()
-                    # data = {'id': sale.id}
-            elif action == 'search_if_exits_client':
-                now = datetime.now()
-                today = str(now.date())
-                exists = Sale.objects.filter(Q(date_joined=today) & Q(client_id=request.POST['id_client'])).exists()
-                if exists:
-                    data['exists'] = True
-                    data['success_url'] = self.success_url
-                else:
-                    data['exists'] = False
+            # elif action == 'search_if_exits_client':
+            #     now = datetime.now()
+            #     today = str(now.date())
+            #     exists = Sale.objects.filter(Q(date_joined=today) & Q(client_id=request.POST['id_client'])).exists()
+            #     if exists:
+            #         data['exists'] = True
+            #         data['success_url'] = self.success_url
+            #     else:
+            #         data['exists'] = False
             elif action == 'search_client':
                 data = []
                 today = datetime.today().strftime('%A')[:3].lower()
@@ -966,147 +910,6 @@ class SaleUpdateView(ExistsCompanyMixin, ValidatePermissionRequiredMixin, Update
                     sale.calculate_invoice()
 
                 data = {'id': sale.id}
-            # elif action == 'edit':
-            #     with transaction.atomic():
-            #         details = json.loads(request.POST['details'])
-            #         products = json.loads(request.POST['products'])
-            #         products_delete = json.loads(request.POST['products_delete'])
-            #         # Comprobamso si llevamos el control del stock
-            #         controlStock = bool(COMPANY.get(f'{request.tenant}').get('control_stock'))
-            #
-            #         # Unificamos ambas listas para poder hacer una sola actualizacion masiva
-            #         totalProducts = products + products_delete
-            #
-            #         sale = self.get_object()
-            #         sale.user_commissions = request.POST['user_com']
-            #         # sale.date_joined = request.POST['date_joined']
-            #         sale.client_id = int(request.POST['client'])
-            #         if request.POST['payment'] == 'credit':
-            #             sale.payment = request.POST['payment']
-            #             sale.days = request.POST['days']
-            #             sale.end = request.POST['end']
-            #         else:
-            #             sale.payment = request.POST['payment']
-            #         # sale.iva = float(request.POST['iva'])
-            #         sale.subtotal_exempt = float(details['subtotal_exempt'])
-            #         sale.discount = float(details['discount'])
-            #         sale.save()
-            #
-            #         # Eliminamos de la tabla los productos anteriormente agregados
-            #         sale.saleproduct_set.all().delete()
-            #         listProductId = []  # Lista que obtendra los id de los productos ingresados
-            #         # pr = [pr.get('id') for pr in products_review]
-            #
-            #         sale_product_create = []
-            #         warehouse_update = []
-            #
-            #         for p in totalProducts:
-            #             restore = bool(p['restore'])  # Fue devuelto si o no
-            #
-            #             # Si es True se toma como devolucion y se agrega a cantidad en 0 para que no se tome encuenta
-            #             # al calcular la factura
-            #             if restore:
-            #                 subtotal = 0.00
-            #             else:
-            #                 subtotal = float(p['subtotal'])
-            #
-            #             # Agreamos los items al detalle de la venta
-            #             # Si el producto cuenta con un delete no se insertara
-            #             if 'delete' not in p:
-            #                 saleproduct = SaleProduct(
-            #                     sale_id=sale.id,
-            #                     product_id=int(p['id']),
-            #                     warehouse_id=int(p['warehouse_id']) if p['warehouse_id'] else None,
-            #                     restore=bool(p['restore']),
-            #                     cant=int(p['cant']),
-            #                     price=float(p['pvp']),
-            #                     subtotal=subtotal,
-            #                     applied_price=str(p['applied_price'])
-            #                 )
-            #                 sale_product_create.append(saleproduct)
-            #
-            #             if controlStock:
-            #                 # Buscamos el porducto a actualiza en la bodega correspondiente
-            #                 # product_warehouse = ProductWarehouse.objects.filter(
-            #                 #     warehouse__is_central=1, product_id=int(p['id'])).first()
-            #                 # Se buscara los productos conforme el id de la bodega de la cual
-            #                 # se estan facturando
-            #                 product_warehouse = ProductWarehouse.objects.filter(
-            #                     warehouse_id=int(p['warehouse_id']), product_id=int(p['id'])).first()
-            #
-            #                 if 'delete' in p:
-            #                     product_warehouse.stock += p['cant']
-            #                 else:
-            #                     # En caso que el producto actual es NUEVO, le restamos la cantidad actual
-            #                     if 'before' not in p:
-            #                         product_warehouse.stock -= p['cant']
-            #                     else:
-            #                         # Verificamos si es devolucion
-            #                         # si anteriormente fue facturado y se devolvio se suma al inventario
-            #                         # De lo contrario se le resta
-            #                         if restore:
-            #                             product_warehouse.stock += p['cant']
-            #                         else:
-            #                             if bool(p['initial_restore']):
-            #                                 product_warehouse.stock -= p['cant']
-            #                             else:
-            #                                 if 'initial_amount' in p:
-            #                                     # SI fue modificado le restamos el valor anterior y le sumamos la cantidad actual
-            #                                     product_warehouse.stock = (product_warehouse.stock + int(
-            #                                         p['initial_amount'])) - p['cant']
-            #                 warehouse_update.append(product_warehouse)
-            #
-            #         SaleProduct.objects.bulk_create(sale_product_create)
-            #         if controlStock:
-            #             ProductWarehouse.objects.bulk_update(warehouse_update, ['stock'])
-            #
-            #         # for p in products:
-            #         #     detail = SaleProduct()
-            #         #     detail.sale_id = sale.id
-            #         #     detail.product_id = int(p['id'])
-            #         #     detail.restore = bool(p['restore'])
-            #         #     # Si es True se toma como devolucion y se agrega a cantidad en 0 para que no se tome encuenta
-            #         #     # al calcular la factura
-            #         #     if detail.restore:
-            #         #         detail.cant = 0
-            #         #     else:
-            #         #         detail.cant = int(p['cant'])
-            #         #     detail.price = float(p['pvp'])
-            #         #     detail.subtotal = detail.cant * detail.price
-            #         #     detail.save()
-            #         #     if detail.product.is_inventoried:
-            #         #         if p['id'] in pr:
-            #         #             # print('indice existe: ', indice)
-            #         #             indice = pr.index(p['id'])
-            #         #             # Validamos si antetiormente fue devolucion
-            #         #             if detail.restore:
-            #         #                 detail.product.stock += products_review[indice]['cant']
-            #         #             else:
-            #         #                 if bool(products_review[indice]['restore']):
-            #         #                     detail.product.stock -= p['cant']
-            #         #                 else:
-            #         #                     detail.product.stock = (detail.product.stock + products_review[indice][
-            #         #                         'cant']) - p['cant']
-            #         #             detail.product.save()
-            #         #         else:
-            #         #             detail.product.stock -= p['cant']
-            #         #             detail.product.save()
-            #         #     listProductId.append(p['id'])
-            #
-            #         # if len(pr) != 0:
-            #         #     for i in pr:
-            #         #         if i not in listProductId:
-            #         #             indice = pr.index(i)
-            #         #             # print('indice no existe: ', indice)
-            #         #             # print('No existe: ', i)
-            #         #             if bool(products_review[indice]['restore']) == False:
-            #         #                 detail.product_id = int(i)
-            #         #                 detail.product.stock = detail.product.stock + products_review[indice]['cant']
-            #         #                 detail.product.save()
-            #
-            #         sale.calculate_invoice()
-            #         data = {'id': sale.id}
-            #     data = {'id': sale.id}
             elif action == 'search_client':
                 data = []
                 term = request.POST['term']
