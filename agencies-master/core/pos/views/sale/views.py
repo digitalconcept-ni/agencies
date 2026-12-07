@@ -229,23 +229,55 @@ class SaleListView(ExistsCompanyMixin, ValidatePermissionRequiredMixin, FormView
                     }
                     data.append(item)
             elif action == 'delete':
-                sale = Sale.objects.get(id=request.POST['id'])
-                # VERIFICAMOS SI EL CLIENTE MANEJA SU INVNETARIO
-                company = cache.get(f'cache_{request.tenant.id}')
-                controlStock = bool(company)
+                company_cfg = COMPANY.get(str(request.tenant)) or {}
+                control_stock = bool(company_cfg.get('control_stock', False))
 
-                if controlStock:
-                    set = sale.saleproduct_set.all()
-                    warehouse_update = []
-                    for s in set:
-                        product_warehouse = ProductWarehouse.objects.get(
-                            warehouse__is_central=1, product_id=s.product_id)
-                        if not s.restore:
-                            product_warehouse.stock += s.cant
-                        warehouse_update.append(product_warehouse)
+                with transaction.atomic():
+                    # Bloquea la factura: si alguien hace doble clic en eliminar,
+                    # la segunda petición espera y luego falla con DoesNotExist sin duplicar stock
+                    sale = Sale.objects.select_for_update().get(pk=int(request.POST['id']))
 
-                    ProductWarehouse.objects.bulk_update(warehouse_update, ['stock'])
-                sale.delete()
+                    if control_stock:
+                        details = sale.saleproduct_set.select_related('product').all()
+                        stock_returns = defaultdict(Decimal)
+
+                        # 1. Acumular devoluciones SOLO de productos físicos no devueltos previamente
+                        for item in details:
+                            if (
+                                    item.product.item_type == 'PRODUCT'
+                                    and not item.restore
+                                    and item.warehouse_id
+                            ):
+                                stock_returns[(item.product_id, item.warehouse_id)] += Decimal(str(item.cant))
+
+                        # 2. Bloquear y devolver stock en la bodega exacta de cada ítem (1 sola consulta)
+                        if stock_returns:
+                            prod_ids = {k[0] for k in stock_returns}
+                            wh_ids = {k[1] for k in stock_returns}
+
+                            product_warehouses = (
+                                ProductWarehouse.objects.select_for_update()
+                                .filter(product_id__in=prod_ids, warehouse_id__in=wh_ids)
+                                .order_by('id')
+                            )
+                            pw_map = {(pw.product_id, pw.warehouse_id): pw for pw in product_warehouses}
+
+                            warehouse_update = []
+                            for (prod_id, wh_id), qty in stock_returns.items():
+                                pw = pw_map.get((prod_id, wh_id))
+                                if not pw:
+                                    raise ValueError(
+                                        f"No se encontró el producto ID {prod_id} en la bodega ID {wh_id} para devolver el stock."
+                                    )
+                                pw.stock += qty
+                                warehouse_update.append(pw)
+
+                            ProductWarehouse.objects.bulk_update(warehouse_update, ['stock'])
+
+                    # 3. Eliminar la factura (y su detalle en cascada)
+                    sale.delete()
+
+                data = {}
             else:
                 data['error'] = 'No se ha encontrado el action'
         except Exception as e:
