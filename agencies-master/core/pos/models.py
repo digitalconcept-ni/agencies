@@ -1,7 +1,8 @@
 from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.db import models
-from django.db.models import Sum, F, FloatField
+from django.db.models import Sum, F, FloatField, DecimalField
 from django.db.models.functions import Coalesce
 from django.forms import model_to_dict
 
@@ -136,7 +137,7 @@ class Warehouse(models.Model):
         (0, 'NO'),
     )
 
-    code = models.CharField(max_length=6, verbose_name='Codigo')
+    code = models.CharField(max_length=6, unique=True, verbose_name='Codigo')
     name = models.CharField(max_length=100, verbose_name='Nombre')
     description = models.CharField(max_length=100, verbose_name='Descripcion', null=True, blank=True)
     status = models.IntegerField(choices=STATUS_CHOICE, default=1, verbose_name='Estado')
@@ -190,17 +191,25 @@ class Product(models.Model):
         ('par', 'PAR'),
     )
 
+    ITEM_TYPE_CHOICES = (
+        ('PRODUCT', 'Producto inventariable'),
+        ('SERVICE', 'Servicio'),
+        ('CONSUMABLE', 'Consumible (sin stock)'),
+    )
+
     # supplier = models.ForeignKey(Supplier, on_delete=models.CASCADE, verbose_name='Proveedor')
-    brand = models.ForeignKey(Brands, on_delete=models.CASCADE, verbose_name='Marca', null=True, blank=True)
-    category = models.ForeignKey(Category, on_delete=models.CASCADE, verbose_name='Categoría')
+    brand = models.ForeignKey(Brands, on_delete=models.SET_NULL, verbose_name='Marca', null=True, blank=True)
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, verbose_name='Categoría')
     name = models.CharField(max_length=150, verbose_name='Nombre', db_index=True)
-    code = models.CharField(max_length=13, unique=True, verbose_name='Codigo de producto', db_index=True)
+    code = models.CharField(max_length=13, unique=True, verbose_name='Codigo de producto')
     tax = models.CharField(max_length=7, default='exento', choices=tax_type, verbose_name='Impuesto')
     um = models.CharField(max_length=20, null=True, blank=True, verbose_name='Unidad de medida')
     udm = models.CharField(max_length=10, default='und', choices=UDM_CHOICE, verbose_name='Unidad de medida')
     expiration = models.DateField(verbose_name='Fecha de vencimiento', null=True, blank=True)
     image = models.ImageField(upload_to='product/%Y/%m/%d', null=True, blank=True, verbose_name='Imagen')
-    is_inventoried = models.BooleanField(default=True, blank=True, null=True, verbose_name='¿Es inventariado?')
+    item_type = models.CharField(max_length=20, choices=ITEM_TYPE_CHOICES, default='PRODUCT', db_index=True,
+                                 verbose_name='Tipo de ítem')
+    is_inventoried = models.BooleanField(default=True, verbose_name='¿Es inventariado?')
     stock = models.IntegerField(default=0, verbose_name='Stock')
     cost = models.DecimalField(default=0.00, max_digits=9, decimal_places=2, verbose_name='Precio de compra')
     pvp = models.DecimalField(default=0.00, max_digits=9, decimal_places=2, verbose_name='Precio de venta #1')
@@ -285,14 +294,20 @@ class Product(models.Model):
 
 # Modelo que relaciona los productos con las bodehas
 class ProductWarehouse(models.Model):
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, verbose_name='Producto')
-    warehouse = models.ForeignKey(Warehouse, on_delete=models.CASCADE, verbose_name='Bodega')
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, verbose_name='Producto')
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, null=True, blank=True, verbose_name='Bodega')
     stock = models.DecimalField(default=0.00, max_digits=9, decimal_places=2, verbose_name='Stock')
 
     class Meta:
         verbose_name = 'Producto_Bodega'
         verbose_name_plural = 'Productos_Bodegas'
         ordering = ['id']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['product', 'warehouse'],
+                name='uq_product_warehouse'
+            ),
+        ]
 
     def __str__(self):
         return f'{self.warehouse.name} - {self.warehouse.code}'
@@ -608,14 +623,39 @@ class Sale(models.Model):
             detail.product.save()
         super(Sale, self).delete()
 
+    # def calculate_invoice(self):
+    #     subtotal = self.saleproduct_set.all().filter(restore=False).filter(product__tax='grabado').aggregate(
+    #         result=Coalesce(Sum(F('price') * F('cant')), 0.00, output_field=FloatField())).get('result')
+    #     self.subtotal = subtotal
+    #     self.total_iva = (self.subtotal - self.discount) * 0.15
+    #     self.total = ((float(self.subtotal) + float(self.subtotal_exempt)) - float(self.discount)) + float(
+    #         self.total_iva)
+    #     self.save()
+
     def calculate_invoice(self):
-        subtotal = self.saleproduct_set.all().filter(restore=False).filter(product__tax='grabado').aggregate(
-            result=Coalesce(Sum(F('price') * F('cant')), 0.00, output_field=FloatField())).get('result')
+        subtotal = (
+            self.saleproduct_set.filter(restore=False, product__tax='grabado')
+            .aggregate(
+                result=Coalesce(
+                    Sum(F('price') * F('cant')),
+                    Decimal('0.00'),
+                    output_field=DecimalField(max_digits=12, decimal_places=2),
+                )
+            )
+            .get('result')
+        )
+
+        discount = Decimal(str(self.discount or '0.00'))
+        subtotal_exempt = Decimal(str(self.subtotal_exempt or '0.00'))
+
         self.subtotal = subtotal
-        self.total_iva = (self.subtotal - self.discount) * 0.15
-        self.total = ((float(self.subtotal) + float(self.subtotal_exempt)) - float(self.discount)) + float(
-            self.total_iva)
-        self.save()
+        self.total_iva = ((self.subtotal - discount) * Decimal('0.15')).quantize(
+            Decimal('0.01'), rounding=ROUND_HALF_UP
+        )
+        self.total = ((self.subtotal + subtotal_exempt) - discount) + self.total_iva
+
+        # Solo actualiza las 3 columnas calculadas en PostgreSQL
+        self.save(update_fields=['subtotal', 'total_iva', 'total'])
 
     class Meta:
         verbose_name = 'Venta'
@@ -625,8 +665,8 @@ class Sale(models.Model):
 
 class SaleProduct(models.Model):
     sale = models.ForeignKey(Sale, on_delete=models.CASCADE)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
-    warehouse = models.ForeignKey(Warehouse, on_delete=models.CASCADE, null=True, blank=True)
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, null=True, blank=True)
     price = models.DecimalField(default=0.00, max_digits=9, decimal_places=2)
     applied_price = models.CharField(max_length=4, null=True)  # Precio aplicado
     cant = models.IntegerField(default=0)
