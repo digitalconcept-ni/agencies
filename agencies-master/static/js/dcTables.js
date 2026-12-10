@@ -34,7 +34,6 @@ const clean = (table, insertInto) => {
                 tableName.DataTable().destroy();
                 resolve(true);
             } catch (error) {
-                console.log(error)
                 message_error(error)
             }
         }
