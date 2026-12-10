@@ -1,6 +1,7 @@
 from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
 
-from django.db.models import Sum, FloatField, Q, F
+from django.db.models import Sum, FloatField, Q, F, DecimalField
 from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.urls import reverse_lazy
@@ -62,28 +63,116 @@ class ReportSaleView(ValidatePermissionRequiredMixin, FormView):
                 else:
                     data['info'] = 'No se encontraron ventas de hoy'
             elif action == 'search_sale_presale':
-                start_date = request.POST.get('start_date', '')
-                end_date = request.POST.get('end_date', '')
-                presale = request.POST.get('presale', '')
-                query = SaleProduct.objects.select_related().filter(sale__date_joined__range=[start_date, end_date])
+                start_date = request.POST.get('start_date', '').strip()
+                end_date = request.POST.get('end_date', '').strip()
+                presale = request.POST.get('presale', 'all').strip()
+
+                # Filtro flexible de tipo de ítem: 'ALL' (ambos), 'PRODUCT' (solo productos con stock), 'SERVICE' (solo servicios)
+                item_type_filter = request.POST.get('item_type', 'ALL').strip().upper()
+
+                # Opcional: si deseas filtrar solo facturas en estado preventa (applied=False)
+                only_presale = request.POST.get('only_presale', 'false').lower() == 'true'
+
+                # Porcentaje de comisión
+                raw_pct = request.POST.get('commission_pct', '50').strip() or '50'
+                commission_pct = Decimal(str(raw_pct))
+
+                # 1. Consulta base: rango de fechas, sin devoluciones y SIEMPRE con commission_user asignado
+                query = SaleProduct.objects.filter(
+                    sale__date_joined__range=[start_date, end_date],
+                    restore=False,
+                    sale__commission_user__isnull=False,
+                )
+
+                # Si necesitas filtrar específicamente por estado de preventa (no aplicadas aún)
+                if only_presale:
+                    query = query.filter(sale__applied=False)
+
+                # 2. Filtro flexible por tipo de producto / servicio
+                if item_type_filter == 'PRODUCT':
+                    query = query.filter(product__item_type='PRODUCT', product__is_inventoried=True)
+                elif item_type_filter == 'SERVICE':
+                    query = query.filter(product__item_type='SERVICE')
+                elif item_type_filter == 'ALL':
+                    query = query.filter(product__item_type__in=['PRODUCT', 'SERVICE'])
+
+                # 3. Filtro por vendedor a comisionar (commission_user)
+                presale_label = 'Todos los vendedores'
+                presale_phone = ''
+                if presale != 'all':
+                    if not presale.isdigit():
+                        raise ValueError('ID de vendedor inválido.')
+
+                    user_obj = User.objects.filter(pk=int(presale)).only('id', 'username').first()
+                    presale_label = user_obj.username if user_obj else str(presale)
+                    presale_phone = user_obj.phone_number if user_obj else ''
+                    query = query.filter(sale__commission_user_id=int(presale))
+
+                # 4. Agregación en PostgreSQL (1 sola consulta)
+                report_qs = (
+                    query.values(
+                        'product__category__name',
+                        'product__brand__name',
+                        'product__name',
+                        'product__item_type',
+                    )
+                    .annotate(
+                        total_cant=Coalesce(
+                            Sum('cant'),
+                            Decimal('0.00'),
+                            output_field=DecimalField(max_digits=12, decimal_places=2),
+                        ),
+                        total_money=Coalesce(
+                            Sum(F('price') * F('cant')),
+                            Decimal('0.00'),
+                            output_field=DecimalField(max_digits=12, decimal_places=2),
+                        ),
+                    )
+                    .order_by('-total_money')
+                )
+
+                # 5. Armado de filas para DataTables + totales globales
                 sold = []
+                grand_total_money = Decimal('0.00')
+                grand_total_cant = Decimal('0.00')
 
-                if presale == 'all':
-                    subQuery = query.values('product__category__name', 'product__name',
-                                            'product__brand__name').annotate(
-                        total=Sum(F('cant'))).order_by('-total')
-                else:
-                    subQuery = query.filter(sale__user_id=presale).values(
-                        'product__category__name', 'sale__user__username', 'product__name',
-                        'product__brand__name').annotate(total=Sum(F('cant'))).order_by('-total')
+                for idx, row in enumerate(report_qs, start=1):
+                    money = row['total_money']
+                    cant = row['total_cant']
+                    grand_total_money += money
+                    grand_total_cant += cant
 
-                    presaleName = subQuery.values('sale__user__username')[0]
-                    sold.append([0, '------', '------', '------', presaleName.get('sale__user__username')])
+                    sold.append({
+                        'nro': idx,
+                        'category': row['product__category__name'] or 'Sin categoría',
+                        'brand': row['product__brand__name'] or 'Sin marca',
+                        'product': row['product__name'],
+                        'item_type': row['product__item_type'],
+                        'cant': float(cant),
+                        'total_money': float(money),
+                    })
 
-                for x, subQuery in enumerate(subQuery):
-                    sold.append([x + 1, subQuery['product__category__name'], subQuery['product__brand__name'],
-                                 subQuery['product__name'], subQuery['total']])
-                data = sold
+                # 6. Cálculo exacto de comisión
+                commission_amount = (grand_total_money * (commission_pct / Decimal('100'))).quantize(
+                    Decimal('0.01'), rounding=ROUND_HALF_UP
+                )
+
+                data = {
+                    'presale_name': presale_label,
+                    'presale_phone': presale_phone,
+                    'item_type': item_type_filter,
+                    'items': sold,
+                    'start_date': start_date,
+                    'end_date': end_date,
+                    'summary': {
+                        'total_cant': float(grand_total_cant),
+                        'total_money': float(grand_total_money),
+                        'commission_pct': float(commission_pct),
+                        'commission_amount': float(commission_amount),
+                    },
+                }
+                print(data['items'])
+                print(data['summary'])
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:

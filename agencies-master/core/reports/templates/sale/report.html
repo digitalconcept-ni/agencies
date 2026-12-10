@@ -31,7 +31,7 @@
 
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="product-tab" data-bs-toggle="tab" data-bs-target="#product"
-                            type="button" role="tab" aria-controls="product" aria-selected="true">Productos
+                            type="button" role="tab" aria-controls="product" aria-selected="true">Productos / Servicios
                     </button>
                 </li>
             </ul>
@@ -80,14 +80,14 @@
 
                     <div class="row">
 
-                        <div class="col-md-12 col-lg-6">
+                        <div class="col-md-12 col-lg-4">
                             <div class="input-group mb-3">
                                 {{ form.date_range_2 }}
                             </div>
 
                         </div>
 
-                        <div class="col-md-12 col-lg-6">
+                        <div class="col-md-12 col-lg-4">
                             <div class="input-group mb-3">
                                 <select name="idPreSeles2" id="selectPreSales2" class="form-control">
                                     <option value="">Selecciona el usuario</option>
@@ -95,6 +95,18 @@
                                     {% for u in pre_sales %}
                                         <option value="{{ u.id }}">{{ u.username }}</option>
                                     {% endfor %}
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-12 col-lg-4">
+                            <div class="input-group mb-3">
+                                <select name="item_type" id="item_type" class="form-control">
+                                    <option value="">Tipo de busqueda</option>
+                                    <option value="ALL">Todos</option>
+                                    <option value="PRODUCT">Productos</option>
+                                    <option value="SERVICE">Servicios</option>
                                 </select>
                                 <button class="btn btn-success" type="button"
                                         id="btnSearchSalesxPresaleInfo">
@@ -111,6 +123,52 @@
             <hr>
 
             {# SECCION DONDE SE MUESTRAN LOS DATOS DE LAS OCNSULTAS #}
+
+            <div class="col-12 d-flex justify-content-end gap-2 mt-2 mb-3 d-none" id="btn-copy-send-whp">
+                <button type="button" id="btn-copy-summary" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-copy"></i> Copiar resumen
+                </button>
+                <button type="button" id="btn-send-whatsapp" class="btn btn-success btn-sm">
+                    <i class="fab fa-whatsapp"></i> Enviar resumen por WhatsApp
+                </button>
+            </div>
+
+            <div id="commission-summary" class="row g-3 mb-3 d-none">
+                <div class="col-md-3">
+                    <div class="card border-start border-primary border-4 shadow-sm">
+                        <div class="card-body py-2">
+                            <small class="text-muted text-uppercase fw-bold">Vendedor</small>
+                            <h5 id="lbl-presale" class="mb-0 fw-bold text-primary">-</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-start border-secondary border-4 shadow-sm">
+                        <div class="card-body py-2">
+                            <small class="text-muted text-uppercase fw-bold">Unidades Vendidas</small>
+                            <h5 id="lbl-total-cant" class="mb-0 fw-bold">0</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-start border-info border-4 shadow-sm">
+                        <div class="card-body py-2">
+                            <small class="text-muted text-uppercase fw-bold">Total Vendido</small>
+                            <h5 id="lbl-total-money" class="mb-0 fw-bold">C$ 0.00</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-start border-success border-4 shadow-sm">
+                        <div class="card-body py-2">
+                            <small class="text-muted text-uppercase fw-bold">
+                                Comisión a Pagar (<span id="lbl-pct">0</span>%)
+                            </small>
+                            <h5 id="lbl-commission" class="mb-0 fw-bold text-success">C$ 0.00</h5>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <table class="table table-striped table-valign-middle table-hover" id="data">
                 <thead>
