@@ -150,19 +150,19 @@
                                                 <div class="col">
                                                     <div class="form-group">
                                                         <label class="form-label"
-                                                               for="{{ form.user_com.id_for_label }}">{{ form.user_commissions.label }}: </label>
-                                                        {{ form.user_com }}
+                                                               for="{{ form.commission_user.id_for_label }}">{{ form.commission_user.label }}: </label>
+                                                        {{ form.commission_user|add_class:'form control select2' }}
                                                     </div>
                                                 </div>
                                                 <div class="col">
 
-                                                    <div class="form-group">
-                                                        <label class="form-label"
-                                                               for="{{ form.user_commissions.id_for_label }}">Aplicado
-                                                            anteriormente
-                                                            a: </label>
-                                                        {{ form.user_commissions }}
-                                                    </div>
+{#                                                    <div class="form-group">#}
+{#                                                        <label class="form-label"#}
+{#                                                               for="{{ form.commission_user.id_for_label }}">Aplicado#}
+{#                                                            anteriormente#}
+{#                                                            a: </label>#}
+{#                                                        {{ form.commission_user }}#}
+{#                                                    </div>#}
                                                 </div>
                                             </div>
                                         </div>

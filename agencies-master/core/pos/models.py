@@ -547,8 +547,12 @@ class Assets(models.Model):
 
 class Sale(models.Model):
     company = models.ForeignKey(Company, on_delete=models.CASCADE, null=True, blank=True)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, verbose_name='Usuario')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='usuario', verbose_name='Usuario')
     user_commissions = models.CharField(max_length=20, null=True, blank=True, verbose_name='Usuario a comisionar')
+    commission_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                        related_name='user_commission', null=True, blank=True,
+                                        verbose_name='Usuario a comisionar'
+                                        )
     endofday = models.BooleanField(default=False)
     applied = models.BooleanField(default=False)
     purchase_order = models.CharField(max_length=15, blank=True, null=True, verbose_name='Orden de Compra')
@@ -590,9 +594,13 @@ class Sale(models.Model):
         if self.date_joined.strftime("%Y-%m-%d") < str(datetime.now().date()):
             modify = True
         opt = [modify, self.endofday, self.applied]
+        if self.commission_user:
+            userCommission = self.commission_user.username
+        else:
+            userCommission = ''
         data = [
             self.get_number(), self.client.get_full_name(), self.payment, self.purchase_order, self.user.username,
-            self.user_commissions,
+            userCommission,
             f'{self.date_joined.strftime("%Y-%m-%d")} - {self.time_joined.strftime("%I:%M:%S %p")}',
             f'{self.subtotal_exempt:.2f}', f'{self.subtotal:.2f}', f'{self.discount:.2f}',
             f'{self.total_iva:.2f}', f'{self.total:.2f}',
@@ -608,6 +616,9 @@ class Sale(models.Model):
         item['number'] = self.get_number()
         item['client'] = self.client.toJSON()
         item['user'] = self.user.username
+        item['commission_user'] = (
+            self.commission_user.username if self.commission_user else ''
+        )
         item['subtotal'] = f'{self.subtotal:.2f}'
         item['discount'] = f'{self.discount:.2f}'
         # item['iva'] = f'{self.iva:.2f}'
@@ -617,11 +628,11 @@ class Sale(models.Model):
         item['saleproduct'] = [i.toJSON() for i in self.saleproduct_set.all()]
         return item
 
-    def delete(self, using=None, keep_parents=False):
-        for detail in self.saleproduct_set.filter(product__is_inventoried=True):
-            detail.product.stock += detail.cant
-            detail.product.save()
-        super(Sale, self).delete()
+    # def delete(self, using=None, keep_parents=False):
+    #     for detail in self.saleproduct_set.filter(product__is_inventoried=True):
+    #         detail.product.stock += detail.cant
+    #         detail.product.save()
+    #     super(Sale, self).delete()
 
     # def calculate_invoice(self):
     #     subtotal = self.saleproduct_set.all().filter(restore=False).filter(product__tax='grabado').aggregate(

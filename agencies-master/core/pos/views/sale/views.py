@@ -207,6 +207,7 @@ class SaleListView(ExistsCompanyMixin, ValidatePermissionRequiredMixin, FormView
 
                 for i in queryset:
                     data.append(i.toLIST())
+                print(data)
             elif action == 'search_products_detail':
                 data = []
                 query = SaleProduct.objects.select_related('product').filter(sale_id=request.POST['id'])
@@ -540,13 +541,14 @@ class SaleCreateView(deviceVerificationMixin, ExistsCompanyMixin, ValidatePermis
                     data = {'id': sale.id}
             elif action == 'add':
                 with transaction.atomic():
+                    user_com = request.POST.get('commission_user', '').strip()
                     details = json.loads(request.POST['details'])
                     products = json.loads(request.POST['products'])
                     controlStock = bool(COMPANY.get(f'{request.tenant}').get('control_stock'))
 
                     sale = Sale()
                     sale.user_id = request.user.id
-                    sale.user_commissions = request.POST['user_com']
+                    sale.commission_user_id = int(user_com) if user_com.isdigit() else None
                     sale.purchase_order = request.POST['purchase_order']
                     sale.client_id = int(request.POST['client'])
                     if request.POST['payment'] == 'credit':
@@ -783,6 +785,7 @@ class SaleUpdateView(ExistsCompanyMixin, ValidatePermissionRequiredMixin, Update
                         handles_services=getattr(request.tenant, 'handles_services', True),
                     )
             elif action == 'edit':
+                user_com = request.POST.get('commission_user', '').strip()
                 details = json.loads(request.POST['details'])
                 products = json.loads(request.POST['products'])
 
@@ -795,7 +798,7 @@ class SaleUpdateView(ExistsCompanyMixin, ValidatePermissionRequiredMixin, Update
                 with transaction.atomic():
                     # 1. Bloquear la factura para evitar ediciones simultáneas
                     sale = Sale.objects.select_for_update().get(pk=self.get_object().pk)
-                    sale.user_commissions = request.POST['user_com']
+                    sale.commission_user_id = int(user_com) if user_com.isdigit() else None
                     sale.client_id = int(request.POST['client'])
                     sale.payment = request.POST['payment']
                     if sale.payment == 'credit':
