@@ -3,7 +3,7 @@ from datetime import datetime
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Sum, FloatField, Q, F, Count
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, TruncMonth
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import reverse_lazy
@@ -191,29 +191,48 @@ class DashboardView(LoginRequiredMixin, TemplateView):
                      [creditPayment.count(), credit]])
                 # data.append(
                 #     [1, cashPayment.count(), posPayment.count(), transferPayment.count(), creditPayment.count()])
+
             elif action == 'get_graph_sales_year_month':
-                points = []
                 year = datetime.now().year
-                for m in range(1, 13):
-                    total = Sale.objects.filter(date_joined__year=year, date_joined__month=m).aggregate(
-                        result=Coalesce(Sum('total'), 0.00, output_field=FloatField())).get('result')
-                    points.append(float(total))
+                monthly_totals = (
+                    Sale.objects.filter(date_joined__year=year)
+                    .annotate(month=TruncMonth('date_joined'))
+                    .values('month')
+                    .annotate(total=Coalesce(Sum('total'), 0.00, output_field=FloatField()))
+                )
+
+                # Inicializamos los 12 meses en 0.0 y rellenamos solo los meses con ventas
+                points = [0.0] * 12
+                for row in monthly_totals:
+                    if row['month']:
+                        points[row['month'].month - 1] = float(row['total'])
+
                 data = {
                     'name': 'Porcentaje de venta',
                     'showInLegend': False,
                     'colorByPoint': True,
                     'data': points
                 }
+
             elif action == 'get_graph_sales_products_year_month':
-                points = []
-                year = datetime.now().year
-                month = datetime.now().month
-                for p in Product.objects.filter():
-                    total = SaleProduct.objects.filter(sale__date_joined__year=year, sale__date_joined__month=month,
-                                                       product_id=p.id).aggregate(
-                        result=Coalesce(Sum('subtotal'), 0, output_field=FloatField())).get('result')
-                    if total > 0:
-                        points.append({'name': p.name, 'y': float(total)})
+                now = datetime.now()
+                products_totals = (
+                    SaleProduct.objects.filter(
+                        sale__date_joined__year=now.year,
+                        sale__date_joined__month=now.month,
+                        restore=False,
+                    )
+                    .values('product__name')
+                    .annotate(total=Coalesce(Sum('subtotal'), 0.00, output_field=FloatField()))
+                    .filter(total__gt=0)
+                    .order_by('-total')
+                )
+
+                points = [
+                    {'name': row['product__name'], 'y': float(row['total'])}
+                    for row in products_totals
+                ]
+
                 data = {
                     'name': 'Porcentaje',
                     'colorByPoint': True,
