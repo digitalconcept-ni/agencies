@@ -5,7 +5,6 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Q, Sum, F
 from django.http import HttpResponse
@@ -18,15 +17,13 @@ import os
 from core.pos.choices import personalized_invoice
 from core.pos.mergerPdfFiles import mergerPdf
 from core.pos.views.sale.services.product_search import search_billable_items
-from core.pos.wharehouse_control import COMPANY
 from core.user.models import User
 
-# os.add_dll_directory(r"C:\Program Files\GTK3-Runtime Win64\bin")
 from weasyprint import HTML, CSS
 
 from core.pos.forms import SaleForm, ClientForm, SaleMovilForm
 from core.pos.mixins import ValidatePermissionRequiredMixin, ExistsCompanyMixin, deviceVerificationMixin
-from core.pos.models import Sale, Product, SaleProduct, Client, Company, ProductWarehouse, Warehouse
+from core.pos.models import Sale, Product, SaleProduct, Client, Company, ProductWarehouse
 from core.reports.forms import ReportForm
 
 
@@ -321,14 +318,15 @@ class SaleCreateView(deviceVerificationMixin, ExistsCompanyMixin, ValidatePermis
                     return JsonResponse(data, safe=False)
                 else:
                     data.append({'id': term, 'text': term})
-                    controlStock = bool(COMPANY.get(f'{request.tenant}').get('control_stock'))
+                    controlStock = request.tenant.control_stock
+                    handles_services = request.tenant.handles_services
 
                     data = search_billable_items(
                         user=request.user,
                         term=request.POST.get('term', ''),
                         ids_exclude=ids_exclude,
                         control_stock=controlStock,  # Tu variable/configuración actual
-                        handles_services=getattr(request.tenant, 'handles_services', True),
+                        handles_services=handles_services,
                     )
 
                 # Si el término es muy corto, no buscar
@@ -775,14 +773,15 @@ class SaleUpdateView(ExistsCompanyMixin, ValidatePermissionRequiredMixin, Update
                     return JsonResponse(data, safe=False)
                 else:
                     data.append({'id': term, 'text': term})
-                    controlStock = bool(COMPANY.get(f'{request.tenant}').get('control_stock'))
+                    controlStock = request.tenant.control_stock
+                    handles_services = request.tenant.handles_services
 
                     data = search_billable_items(
                         user=request.user,
                         term=request.POST.get('term', ''),
                         ids_exclude=ids_exclude,
                         control_stock=controlStock,  # Tu variable/configuración actual
-                        handles_services=getattr(request.tenant, 'handles_services', True),
+                        handles_services=handles_services,
                     )
             elif action == 'edit':
                 user_com = request.POST.get('commission_user', '').strip()
@@ -792,8 +791,7 @@ class SaleUpdateView(ExistsCompanyMixin, ValidatePermissionRequiredMixin, Update
                 if not products:
                     raise ValueError('No se puede guardar una factura sin productos o servicios.')
 
-                company_cfg = COMPANY.get(str(request.tenant)) or {}
-                control_stock = bool(company_cfg.get('control_stock', False))
+                control_stock = request.tenant.control_stock
 
                 with transaction.atomic():
                     # 1. Bloquear la factura para evitar ediciones simultáneas

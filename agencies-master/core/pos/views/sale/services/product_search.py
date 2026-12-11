@@ -36,7 +36,7 @@ def _format_billable_item(
     }
 
 
-def search_billable_items(user, term, ids_exclude=None, control_stock=True, handles_services=True):
+def search_billable_items(user, term, control_stock=True, ids_exclude=None, handles_services=True):
     """
     Busca productos y servicios para Select2 en vistas de facturación (CreateView / UpdateView).
     Retorna una lista de diccionarios lista para JsonResponse.
@@ -149,10 +149,10 @@ def search_billable_items(user, term, ids_exclude=None, control_stock=True, hand
     # ==========================================================================
     else:
         products_qs = (
-            Product.objects.filter(
-                Q(name__icontains=term)
+            Product.objects.filter(is_inventoried=True).filter(
+                Q(code__icontains=term)
                 | Q(brand__name__icontains=term)
-                | Q(code__icontains=term)
+                | Q(name__icontains=term)
             )
             .exclude(id__in=exclude_ids)
             .order_by('name')

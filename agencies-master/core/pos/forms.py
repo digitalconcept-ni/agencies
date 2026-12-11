@@ -256,10 +256,10 @@ class SaleForm(ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['client'].queryset = Client.objects.none()
-        self.fields['user_com'].required = False
+        self.fields['commission_user'].required = False
 
-    user_com = forms.ModelChoiceField(queryset=User.objects.all(), to_field_name='username', widget=forms.Select(attrs={
-        'class': 'form-control select2'}))
+    # user_com = forms.ModelChoiceField(queryset=User.objects.all(), to_field_name='id', widget=forms.Select(attrs={
+    #     'class': 'form-control select2'}))
 
     # user_com = forms.Select()
 
@@ -272,10 +272,9 @@ class SaleForm(ModelForm):
                 'readonly': True,
                 'value': datetime.now().strftime('%Y-%m-%d'),
             }),
-            'user_commissions': forms.TextInput(attrs={
-                'class': 'form-control',
-                'readonly': True
-            }),
+            # 'commission_user': forms.TextInput(attrs={
+            #     'class': 'form-control select2',
+            # }),
             'purchase_order': forms.TextInput(attrs={
                 'class': 'form-control',
             }),
