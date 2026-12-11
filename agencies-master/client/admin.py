@@ -6,7 +6,7 @@ from client.models import Client, Domain
 
 @admin.register(Client)
 class ClientAdmin(TenantAdminMixin, admin.ModelAdmin):
-    list_display = ('name', 'schema_name')
+    list_display = ('name', 'schema_name', 'handles_services', 'control_stock')
 
 
 @admin.register(Domain)
