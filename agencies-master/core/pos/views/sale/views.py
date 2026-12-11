@@ -227,8 +227,7 @@ class SaleListView(ExistsCompanyMixin, ValidatePermissionRequiredMixin, FormView
                     }
                     data.append(item)
             elif action == 'delete':
-                company_cfg = COMPANY.get(str(request.tenant)) or {}
-                control_stock = bool(company_cfg.get('control_stock', False))
+                control_stock = request.tenant.control_stock
 
                 with transaction.atomic():
                     # Bloquea la factura: si alguien hace doble clic en eliminar,
@@ -542,7 +541,7 @@ class SaleCreateView(deviceVerificationMixin, ExistsCompanyMixin, ValidatePermis
                     user_com = request.POST.get('commission_user', '').strip()
                     details = json.loads(request.POST['details'])
                     products = json.loads(request.POST['products'])
-                    controlStock = bool(COMPANY.get(f'{request.tenant}').get('control_stock'))
+                    control_stock = request.tenant.control_stock
 
                     sale = Sale()
                     sale.user_id = request.user.id
@@ -568,7 +567,7 @@ class SaleCreateView(deviceVerificationMixin, ExistsCompanyMixin, ValidatePermis
 
                     # 3. Bloquear y cargar SOLO los ProductWarehouse necesarios (productos físicos)
                     pw_map = {}
-                    if controlStock:
+                    if control_stock:
                         physical_product_ids = set()
                         warehouse_ids = set()
 
@@ -614,7 +613,7 @@ class SaleCreateView(deviceVerificationMixin, ExistsCompanyMixin, ValidatePermis
                             else None
                         )
 
-                        if controlStock and prod.item_type == 'PRODUCT':
+                        if control_stock and prod.item_type == 'PRODUCT':
                             pw = pw_map.get((prod_id, warehouse_id))
                             if not pw:
                                 raise ValueError(
@@ -787,11 +786,10 @@ class SaleUpdateView(ExistsCompanyMixin, ValidatePermissionRequiredMixin, Update
                 user_com = request.POST.get('commission_user', '').strip()
                 details = json.loads(request.POST['details'])
                 products = json.loads(request.POST['products'])
+                control_stock = request.tenant.control_stock
 
                 if not products:
                     raise ValueError('No se puede guardar una factura sin productos o servicios.')
-
-                control_stock = request.tenant.control_stock
 
                 with transaction.atomic():
                     # 1. Bloquear la factura para evitar ediciones simultáneas
