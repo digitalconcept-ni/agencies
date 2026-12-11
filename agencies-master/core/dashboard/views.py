@@ -64,14 +64,15 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             action = request.POST['action']
             if action == 'search_investment':
                 if request.user.is_superuser:
-                    investment = Product.objects.select_related().aggregate(
-                        result=Coalesce(Sum(F('stock') * F('cost')), 0.00, output_field=FloatField())).get('result')
-                    pvp = Product.objects.all().aggregate(
-                        result=Coalesce(Sum(F('stock') * F('pvp')), 0.00, output_field=FloatField())).get('result')
-                    revenue = float(pvp) - float(investment)
+                    agg = Product.objects.filter(item_type='PRODUCT').aggregate(
+                        investment=Coalesce(Sum(F('stock') * F('cost')), 0.00, output_field=FloatField()),
+                        pvp=Coalesce(Sum(F('stock') * F('pvp')), 0.00, output_field=FloatField()),
+                    )
+                    investment = float(agg['investment'])
+                    revenue = float(agg['pvp']) - investment
                     data = [[1, f'{investment:,.2f}', f'{revenue:,.2f}']]
                 else:
-                    data['error'] = 'No tiene acceso a esta informacion'
+                    data = {'error': 'No tiene acceso a esta informacion'}
 
             elif action == 'search_data':
                 today = now.date()
@@ -171,49 +172,58 @@ class DashboardView(LoginRequiredMixin, TemplateView):
                 else:
                     data = {'info': 'No hay pre ventas activos para calcular el reporte'}
                     return JsonResponse(data, safe=False)
+
             elif action == 'search_lower_inventory':
-                data = []
-                products = ProductWarehouse.objects.select_related().filter(stock__lte=10)
-                # data = [p.toLIST() for p in queryProducts]
-                for p in products:
-                    if p.product.brand is None:
-                        brand = 1
-                    else:
-                        brand = p.product.brand.get_full_name()
-
-                    if p.product.expiration is None:
-                        ex = 'No registrada'
-                    else:
-                        ex = p.product.expiration.strftime('%Y-%m-%d')
-                    data.append(
-                        [
-                            p.product.id, p.warehouse.__str__(), brand, p.product.category.name, p.product.__str__(),
-                            ex, p.product.tax, p.product.is_inventoried, p.stock, f'{p.product.cost:,.2f}',
-                            f'{p.product.pvp:,.2f}', p.id
-                        ]
+                products = (
+                    ProductWarehouse.objects.select_related(
+                        'warehouse', 'product', 'product__brand', 'product__category'
                     )
-            elif action == 'search_payment_method':
+                    .filter(stock__lte=10, product__item_type='PRODUCT')
+                )
+
                 data = []
-                query = Sale.objects.select_related().filter(date_joined=now)
-                cashPayment = query.filter(payment='cash')
-                creditPayment = query.filter(payment='credit')
-                posPayment = query.filter(payment='pos')
-                transferPayment = query.filter(payment='trasnfer')
+                for p in products:
+                    prod = p.product
+                    brand = prod.brand.get_full_name() if prod.brand else 1
+                    ex = prod.expiration.strftime('%Y-%m-%d') if prod.expiration else 'No registrada'
 
-                cash = cashPayment.aggregate(result=Coalesce(Sum(F('total')), 0.00, output_field=FloatField())).get(
-                    'result')
-                credit = creditPayment.aggregate(result=Coalesce(Sum(F('total')), 0.00, output_field=FloatField())).get(
-                    'result')
-                pos = posPayment.aggregate(result=Coalesce(Sum(F('total')), 0.00, output_field=FloatField())).get(
-                    'result')
-                transfer = transferPayment.aggregate(
-                    result=Coalesce(Sum(F('total')), 0.00, output_field=FloatField())).get('result')
+                    data.append([
+                        prod.id,
+                        str(p.warehouse),
+                        brand,
+                        prod.category.name,
+                        str(prod),
+                        ex,
+                        prod.tax,
+                        prod.is_inventoried,
+                        p.stock,
+                        f'{prod.cost:,.2f}',
+                        f'{prod.pvp:,.2f}',
+                        p.id,
+                    ])
 
-                data.append(
-                    [1, [cashPayment.count(), cash], [posPayment.count(), pos], [transferPayment.count(), transfer],
-                     [creditPayment.count(), credit]])
-                # data.append(
-                #     [1, cashPayment.count(), posPayment.count(), transferPayment.count(), creditPayment.count()])
+            elif action == 'search_payment_method':
+                today = now.date()
+                payments_qs = (
+                    Sale.objects.filter(date_joined=today)
+                    .values('payment')
+                    .annotate(
+                        qty=Count('id'),
+                        total=Coalesce(Sum('total'), 0.00, output_field=FloatField()),
+                    )
+                )
+
+                # Mapa rápido por método de pago (mantenemos 'transfer' tal como está en tu BD)
+                pm = {row['payment']: [row['qty'], float(row['total'])] for row in payments_qs}
+                empty = [0, 0.0]
+
+                data = [[
+                    1,
+                    pm.get('cash', empty),
+                    pm.get('pos', empty),
+                    pm.get('transfer', empty),
+                    pm.get('credit', empty),
+                ]]
 
             elif action == 'get_graph_sales_year_month':
                 year = datetime.now().year
