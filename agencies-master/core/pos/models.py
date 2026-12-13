@@ -446,6 +446,9 @@ class ShoppingDetail(models.Model):
 
 class Client(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    employee_user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                         related_name='client_profile', verbose_name='Usuario / Colaborador vinculado',
+                                         )
     names = models.CharField(max_length=150, verbose_name='Nombres')
     dni = models.CharField(max_length=14, unique=True, default='0010101010034S', verbose_name='RUC')
     phone_number = models.CharField(max_length=8, default=87878787, verbose_name='Numero de telefono')
@@ -547,7 +550,8 @@ class Assets(models.Model):
 
 class Sale(models.Model):
     company = models.ForeignKey(Company, on_delete=models.CASCADE, null=True, blank=True)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='usuario', verbose_name='Usuario')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='usuario',
+                             verbose_name='Usuario')
     user_commissions = models.CharField(max_length=20, null=True, blank=True, verbose_name='Usuario a comisionar')
     commission_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
                                         related_name='user_commission', null=True, blank=True,
