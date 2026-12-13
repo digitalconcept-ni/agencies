@@ -124,51 +124,140 @@
 
             {# SECCION DONDE SE MUESTRAN LOS DATOS DE LAS OCNSULTAS #}
 
-            <div class="col-12 d-flex justify-content-end gap-2 mt-2 mb-3 d-none" id="btn-copy-send-whp">
-                <button type="button" id="btn-copy-summary" class="btn btn-outline-secondary btn-sm">
-                    <i class="fas fa-copy"></i> Copiar resumen
-                </button>
-                <button type="button" id="btn-send-whatsapp" class="btn btn-success btn-sm">
-                    <i class="fab fa-whatsapp"></i> Enviar resumen por WhatsApp
-                </button>
-            </div>
+            {#            <div class="col-12 d-flex justify-content-end gap-2 mt-2 mb-3 d-none" id="btn-copy-send-whp">#}
+            {#                <button type="button" id="btn-copy-summary" class="btn btn-outline-secondary btn-sm">#}
+            {#                    <i class="fas fa-copy"></i> Copiar resumen#}
+            {#                </button>#}
+            {#                <button type="button" id="btn-send-whatsapp" class="btn btn-success btn-sm">#}
+            {#                    <i class="fab fa-whatsapp"></i> Enviar resumen por WhatsApp#}
+            {#                </button>#}
+            {#            </div>#}
 
-            <div id="commission-summary" class="row g-3 mb-3 d-none">
-                <div class="col-md-3">
-                    <div class="card border-start border-primary border-4 shadow-sm">
+            <!-- 1. Tarjetas de Resumen Financiero -->
+            <div id="commission-summary" class="row g-3 mt-4 mb-4 d-none">
+                <div class="col-md-4 col-lg-2">
+                    <div class="card border-start border-primary border-4 shadow-sm h-100">
                         <div class="card-body py-2">
                             <small class="text-muted text-uppercase fw-bold">Vendedor</small>
-                            <h5 id="lbl-presale" class="mb-0 fw-bold text-primary">-</h5>
+                            <h6 id="lbl-presale" class="mb-0 fw-bold text-primary text-truncate">-</h6>
+                            <small class="text-muted"><span id="lbl-total-cant">0</span> uds.</small>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <div class="card border-start border-secondary border-4 shadow-sm">
-                        <div class="card-body py-2">
-                            <small class="text-muted text-uppercase fw-bold">Unidades Vendidas</small>
-                            <h5 id="lbl-total-cant" class="mb-0 fw-bold">0</h5>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card border-start border-info border-4 shadow-sm">
+
+                <div class="col-md-4 col-lg-2">
+                    <div class="card border-start border-info border-4 shadow-sm h-100">
                         <div class="card-body py-2">
                             <small class="text-muted text-uppercase fw-bold">Total Vendido</small>
                             <h5 id="lbl-total-money" class="mb-0 fw-bold">C$ 0.00</h5>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <div class="card border-start border-success border-4 shadow-sm">
+
+                <div class="col-md-4 col-lg-3">
+                    <div class="card border-start border-success border-4 shadow-sm h-100">
                         <div class="card-body py-2">
                             <small class="text-muted text-uppercase fw-bold">
-                                Comisión a Pagar (<span id="lbl-pct">0</span>%)
+                                Comisión (<span id="lbl-pct">0</span>%)
                             </small>
                             <h5 id="lbl-commission" class="mb-0 fw-bold text-success">C$ 0.00</h5>
                         </div>
                     </div>
                 </div>
+
+                <div class="col-md-6 col-lg-2">
+                    <div class="card border-start border-danger border-4 shadow-sm h-100">
+                        <div class="card-body py-2">
+                            <small class="text-muted text-uppercase fw-bold">Crédito Pendiente</small>
+                            <h5 id="lbl-pending-credit" class="mb-0 fw-bold text-danger">C$ 0.00</h5>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <div class="card border-start border-dark border-4 shadow-sm bg-light h-100">
+                        <div class="card-body py-2">
+                            <small class="text-muted text-uppercase fw-bold">Neto a Entregar</small>
+                            <h4 id="lbl-net-pay" class="mb-0 fw-bold text-dark">C$ 0.00</h4>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones de transparencia -->
+                <div class="col-12 d-flex justify-content-end gap-2">
+                    <button type="button" id="btn-copy-summary" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-copy"></i> Copiar resumen
+                    </button>
+                    <button type="button" id="btn-send-whatsapp" class="btn btn-success btn-sm">
+                        <i class="fab fa-whatsapp"></i> Enviar por WhatsApp
+                    </button>
+                </div>
             </div>
+
+            <!-- 2. Bloque de Facturas a Crédito Pendientes (solo aparece si tiene deuda) -->
+            <div id="pending-credits-section" class="card border-danger mt-4 mb-4 shadow-sm d-none">
+                <div class="card-header bg-danger bg-opacity-10 d-flex justify-content-between align-items-center py-2">
+        <span class="fw-bold text-danger">
+            <i class="fas fa-file-invoice-dollar me-1"></i>
+            Facturas a crédito pendientes del colaborador
+        </span>
+                    <span id="badge-credits-count" class="badge bg-danger">0</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Fecha</th>
+                                <th>Orden / Factura</th>
+                                <th class="text-end">Monto</th>
+                                {% if request.user.is_superuser %}
+                                    <th class="text-center pe-3" style="width: 160px;">Acción</th>
+                                {% endif %}
+                            </tr>
+                            </thead>
+                            <tbody id="tbody-pending-credits"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            {#            <div id="commission-summary" class="row g-3 mb-3 d-none">#}
+            {#                <div class="col-md-3">#}
+            {#                    <div class="card border-start border-primary border-4 shadow-sm">#}
+            {#                        <div class="card-body py-2">#}
+            {#                            <small class="text-muted text-uppercase fw-bold">Vendedor</small>#}
+            {#                            <h5 id="lbl-presale" class="mb-0 fw-bold text-primary">-</h5>#}
+            {#                        </div>#}
+            {#                    </div>#}
+            {#                </div>#}
+            {#                <div class="col-md-3">#}
+            {#                    <div class="card border-start border-secondary border-4 shadow-sm">#}
+            {#                        <div class="card-body py-2">#}
+            {#                            <small class="text-muted text-uppercase fw-bold">Unidades Vendidas</small>#}
+            {#                            <h5 id="lbl-total-cant" class="mb-0 fw-bold">0</h5>#}
+            {#                        </div>#}
+            {#                    </div>#}
+            {#                </div>#}
+            {#                <div class="col-md-3">#}
+            {#                    <div class="card border-start border-info border-4 shadow-sm">#}
+            {#                        <div class="card-body py-2">#}
+            {#                            <small class="text-muted text-uppercase fw-bold">Total Vendido</small>#}
+            {#                            <h5 id="lbl-total-money" class="mb-0 fw-bold">C$ 0.00</h5>#}
+            {#                        </div>#}
+            {#                    </div>#}
+            {#                </div>#}
+            {#                <div class="col-md-3">#}
+            {#                    <div class="card border-start border-success border-4 shadow-sm">#}
+            {#                        <div class="card-body py-2">#}
+            {#                            <small class="text-muted text-uppercase fw-bold">#}
+            {#                                Comisión a Pagar (<span id="lbl-pct">0</span>%)#}
+            {#                            </small>#}
+            {#                            <h5 id="lbl-commission" class="mb-0 fw-bold text-success">C$ 0.00</h5>#}
+            {#                        </div>#}
+            {#                    </div>#}
+            {#                </div>#}
+            {#            </div>#}
 
             <table class="table table-striped table-valign-middle table-hover" id="data">
                 <thead>
@@ -184,5 +273,9 @@
 
         </div>
     </div>
+
+    <script>
+        const IS_SUPERUSER = {{request.user.is_superuser | yesno:"true,false"}};
+    </script>
 
 {% endblock %}

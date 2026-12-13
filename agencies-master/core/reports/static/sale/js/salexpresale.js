@@ -15,11 +15,6 @@ $(function () {
             },
         })
 
-    function loadCommissionReport(parameters) {
-
-    }
-
-
     $('#btnSearchSalesxPresaleInfo').on('click', function () {
         var selector = $('#selectPreSales2').val();
         var busqueda = $('#item_type').val();
@@ -105,6 +100,8 @@ $(function () {
 
                 currentReport = response;
                 buildCommissionMessage(currentReport);
+                updateSummaryCards(response);
+                renderPendingCredits(response.pending_credits);
             }).fail(function (jqXHR, textStatus, errorThrown) {
                 alert(textStatus + ': ' + errorThrown);
             });
@@ -161,6 +158,10 @@ $(function () {
             `📊 *Comisión aplicada:* ${s.commission_pct}%`,
             `✅ *TOTAL A PAGAR:* C$ ${parseFloat(s.commission_amount).toFixed(2)}`
         );
+        if (s.total_pending_credit > 0) {
+            lines.push(`🧾 *Crédito pendiente:* -C$ ${parseFloat(s.total_pending_credit).toFixed(2)}`);
+            lines.push(`💰 *NETO A ENTREGAR:* C$ ${parseFloat(s.net_to_pay).toFixed(2)}`);
+        }
 
         return lines.join('\n');
     }
@@ -194,6 +195,131 @@ $(function () {
                 text: 'Ya puedes pegarlo donde necesites.',
                 timer: 1500,
                 showConfirmButton: false,
+            });
+        });
+    });
+
+
+    function updateSummaryCards(response) {
+        const s = response.summary;
+        $('#lbl-presale').text(response.presale_name);
+        $('#lbl-total-cant').text(s.total_cant);
+        $('#lbl-total-money').text('C$ ' + parseFloat(s.total_money).toFixed(2));
+        $('#lbl-pct').text(s.commission_pct);
+        $('#lbl-commission').text('C$ ' + parseFloat(s.commission_amount).toFixed(2));
+        $('#lbl-pending-credit').text('C$ ' + parseFloat(s.total_pending_credit || 0).toFixed(2));
+
+        const net = parseFloat(s.net_to_pay ?? s.commission_amount);
+        $('#lbl-net-pay')
+            .text('C$ ' + net.toFixed(2))
+            .toggleClass('text-danger', net < 0)
+            .toggleClass('text-dark', net >= 0);
+
+        $('#commission-summary').removeClass('d-none');
+    }
+
+    function renderPendingCredits(credits) {
+        const $section = $('#pending-credits-section');
+        const $tbody = $('#tbody-pending-credits');
+        $tbody.empty();
+
+        if (!credits || credits.length === 0) {
+            $section.addClass('d-none');
+            return;
+        }
+
+        $('#badge-credits-count').text(credits.length);
+
+        credits.forEach((c) => {
+            const actionTd = IS_SUPERUSER
+                ? `<td class="text-center pe-3">
+                   <button type="button"
+                           class="btn btn-outline-success btn-sm btn-apply-credit"
+                           data-id="${c.id}"
+                           data-amount="${c.total}"
+                           data-order="${c.purchase_order}">
+                       <i class="fas fa-check-circle"></i> Cancelar
+                   </button>
+               </td>`
+                : '';
+
+            $tbody.append(`
+            <tr id="credit-row-${c.id}">
+                <td class="ps-3">${c.date}</td>
+                <td class="fw-semibold">${c.purchase_order}</td>
+                <td class="text-end fw-bold text-danger">C$ ${parseFloat(c.total).toFixed(2)}</td>
+                ${actionTd}
+            </tr>
+        `);
+        });
+
+        $section.removeClass('d-none');
+    }
+
+    // CANCELACION DE CREADIRTOS
+
+    $(document).on('click', '.btn-apply-credit', function () {
+        const $btn = $(this);
+        const saleId = $btn.data('id');
+        const amount = parseFloat($btn.data('amount'));
+        const order = $btn.data('order');
+
+        Swal.fire({
+            title: '¿Marcar crédito como cancelado?',
+            html: `Factura <b>${order}</b> por <b>C$ ${amount.toFixed(2)}</b>.<br>Esta acción no se puede deshacer.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#198754',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, cancelar',
+            cancelButtonText: 'No',
+        }).then((result) => {
+            if (!result.isConfirmed) return;
+
+            $btn.prop('disabled', true);
+
+            $.ajax({
+                url: '/pos/sale/', // Ajusta a la URL donde vive tu action 'apply_credit'
+                type: 'POST',
+                data: {
+                    action: 'apply_credit',
+                    id: saleId,
+                },
+                dataType: 'json',
+                headers: {'X-CSRFToken': csrftoken},
+            }).done(function (res) {
+                if (res.error) {
+                    Swal.fire('Error', res.error, 'error');
+                    $btn.prop('disabled', false);
+                    return;
+                }
+
+                // Actualizar estado en memoria y recalcular tarjetas en vivo
+                if (currentReport) {
+                    currentReport.pending_credits = currentReport.pending_credits.filter(
+                        (c) => c.id !== saleId
+                    );
+                    currentReport.summary.total_pending_credit = Math.max(
+                        0,
+                        parseFloat((currentReport.summary.total_pending_credit - amount).toFixed(2))
+                    );
+                    currentReport.summary.net_to_pay = parseFloat(
+                        (currentReport.summary.commission_amount - currentReport.summary.total_pending_credit).toFixed(2)
+                    );
+
+                    updateSummaryCards(currentReport);
+                    renderPendingCredits(currentReport.pending_credits);
+                }
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Factura cancelada',
+                    timer: 1400,
+                    showConfirmButton: false,
+                });
+            }).fail(function () {
+                Swal.fire('Error', 'No se pudo procesar la solicitud.', 'error');
+                $btn.prop('disabled', false);
             });
         });
     });

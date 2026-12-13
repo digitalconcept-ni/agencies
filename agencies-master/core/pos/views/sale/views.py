@@ -16,6 +16,7 @@ import os
 
 from core.pos.choices import personalized_invoice
 from core.pos.mergerPdfFiles import mergerPdf
+from core.pos.views.sale.services.apply_credit import apply_credit_sale
 from core.pos.views.sale.services.product_search import search_billable_items
 from core.user.models import User
 
@@ -157,9 +158,7 @@ class SaleListView(ExistsCompanyMixin, ValidatePermissionRequiredMixin, FormView
                         'time_joined')]
                 data = hours
             elif action == 'apply_credit':
-                s = Sale.objects.get(id=request.POST['id'])
-                s.applied = True
-                s.save()
+                apply_credit_sale(request.POST['id'], request.user)
             elif action == 'download_guides':
                 data = []
 
