@@ -233,51 +233,51 @@ class ReportSaleView(ValidatePermissionRequiredMixin, FormView):
                         'total_money': float(money),
                     })
 
-                    # 5.5 Desglose por método de pago (1 sola consulta sobre el mismo query filtrado)
-                    line_total = F('price') * F('cant')
-                    dec_field = DecimalField(max_digits=12, decimal_places=2)
-                    zero = Decimal('0.00')
+                # 5.5 Desglose por método de pago (1 sola consulta sobre el mismo query filtrado)
+                line_total = F('price') * F('cant')
+                dec_field = DecimalField(max_digits=12, decimal_places=2)
+                zero = Decimal('0.00')
 
-                    payment_agg = query.aggregate(
-                        cash_total=Coalesce(Sum(line_total, filter=Q(sale__payment='cash')), zero,
+                payment_agg = query.aggregate(
+                    cash_total=Coalesce(Sum(line_total, filter=Q(sale__payment='cash')), zero,
+                                        output_field=dec_field),
+                    cash_count=Count('sale_id', filter=Q(sale__payment='cash'), distinct=True),
+
+                    pos_total=Coalesce(Sum(line_total, filter=Q(sale__payment='pos')), zero,
+                                       output_field=dec_field),
+                    pos_count=Count('sale_id', filter=Q(sale__payment='pos'), distinct=True),
+
+                    transfer_total=Coalesce(Sum(line_total, filter=Q(sale__payment='transfer')), zero,
                                             output_field=dec_field),
-                        cash_count=Count('sale_id', filter=Q(sale__payment='cash'), distinct=True),
+                    transfer_count=Count('sale_id', filter=Q(sale__payment='transfer'), distinct=True),
 
-                        pos_total=Coalesce(Sum(line_total, filter=Q(sale__payment='pos')), zero,
-                                           output_field=dec_field),
-                        pos_count=Count('sale_id', filter=Q(sale__payment='pos'), distinct=True),
+                    credit_total=Coalesce(Sum(line_total, filter=Q(sale__payment='credit')), zero,
+                                          output_field=dec_field),
+                    credit_count=Count('sale_id', filter=Q(sale__payment='credit'), distinct=True),
+                )
 
-                        transfer_total=Coalesce(Sum(line_total, filter=Q(sale__payment='transfer')), zero,
-                                                output_field=dec_field),
-                        transfer_count=Count('sale_id', filter=Q(sale__payment='transfer'), distinct=True),
-
-                        credit_total=Coalesce(Sum(line_total, filter=Q(sale__payment='credit')), zero,
-                                              output_field=dec_field),
-                        credit_count=Count('sale_id', filter=Q(sale__payment='credit'), distinct=True),
-                    )
-
-                    payments_summary = {
-                        'cash': {
-                            'label': 'Efectivo',
-                            'total': float(payment_agg['cash_total']),
-                            'count': payment_agg['cash_count'],
-                        },
-                        'pos': {
-                            'label': 'POS',
-                            'total': float(payment_agg['pos_total']),
-                            'count': payment_agg['pos_count'],
-                        },
-                        'transfer': {
-                            'label': 'Transferencia',
-                            'total': float(payment_agg['transfer_total']),
-                            'count': payment_agg['transfer_count'],
-                        },
-                        'credit': {
-                            'label': 'Crédito',
-                            'total': float(payment_agg['credit_total']),
-                            'count': payment_agg['credit_count'],
-                        },
-                    }
+                payments_summary = {
+                    'cash': {
+                        'label': 'Efectivo',
+                        'total': float(payment_agg['cash_total']),
+                        'count': payment_agg['cash_count'],
+                    },
+                    'pos': {
+                        'label': 'POS',
+                        'total': float(payment_agg['pos_total']),
+                        'count': payment_agg['pos_count'],
+                    },
+                    'transfer': {
+                        'label': 'Transferencia',
+                        'total': float(payment_agg['transfer_total']),
+                        'count': payment_agg['transfer_count'],
+                    },
+                    'credit': {
+                        'label': 'Crédito',
+                        'total': float(payment_agg['credit_total']),
+                        'count': payment_agg['credit_count'],
+                    },
+                }
 
                 # 6. Cálculo de comisión
                 commission_amount = (grand_total_money * (commission_pct / Decimal('100'))).quantize(
