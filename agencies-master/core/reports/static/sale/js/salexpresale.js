@@ -16,122 +16,121 @@ $(function () {
         })
 
 
-    // $('#btnSearchSalesxPresaleInfo').on('click', function () {
-    //     var selector = $('#selectPreSales2').val();
-    //     var busqueda = $('#item_type').val();
-    //
-    //     if (selector.length === 0) {
-    //         message_info({'Error de seleccion': 'Favor de seleccionar el usuario'})
-    //     } else {
-    //         var parameters = {
-    //             'action': 'search_sale_presale',
-    //             'presale': selector,
-    //             'item_type': busqueda,
-    //             'start_date': input_daterange.data('daterangepicker').startDate.format('YYYY-MM-DD'),
-    //             'end_date': input_daterange.data('daterangepicker').endDate.format('YYYY-MM-DD'),
-    //         };
-    //
-    //         $.ajax({
-    //             url: window.location.pathname,
-    //             type: 'POST',
-    //             data: parameters,
-    //             dataType: 'json',
-    //             dataSrc: "",
-    //             headers: {
-    //                 'X-CSRFToken': csrftoken
-    //             },
-    //         }).done(function (response) {
-    //             if (response.error) {
-    //                 message_error(response.error);
-    //                 return;
-    //             }
-    //
-    //             window.open(`/pos/reports/executive/pdf/?${response.toString()}`, '_blank');
-    //
-    //             // 1. Pintar el resumen (summary) en las tarjetas
-    //             // const s = response.summary;
-    //             // $('#lbl-presale').text(response.presale_name);
-    //             // $('#lbl-total-cant').text(s.total_cant);
-    //             // $('#lbl-total-money').text('C$ ' + parseFloat(s.total_money).toFixed(2));
-    //             // $('#lbl-pct').text(s.commission_pct);
-    //             // $('#lbl-commission').text('C$ ' + parseFloat(s.commission_amount).toFixed(2));
-    //             // $('#commission-summary').removeClass('d-none');
-    //             // $('#btn-copy-send-whp').removeClass('d-none');
-    //             //
-    //             // // 2. Pintar el detalle (items) en DataTables
-    //             // $('#data').DataTable({
-    //             //     destroy: true,
-    //             //     responsive: true,
-    //             //     autoWidth: false,
-    //             //     data: response.items,
-    //             //     columns: [
-    //             //         {data: 'nro'},
-    //             //         {data: 'category'},
-    //             //         {data: 'brand'},
-    //             //         {data: 'product'},
-    //             //         {data: 'item_type'},
-    //             //         {data: 'cant'},
-    //             //         {data: 'total_money'},
-    //             //     ],
-    //             //     columnDefs: [
-    //             //         {
-    //             //             targets: [0, 4, 5],
-    //             //             className: 'text-center',
-    //             //         },
-    //             //         {
-    //             //             // Badge visual para diferenciar Servicio vs Producto
-    //             //             targets: [4],
-    //             //             orderable: false,
-    //             //             render: function (data) {
-    //             //                 if (data === 'SERVICE') {
-    //             //                     return '<span class="badge bg-info text-dark">Servicio</span>';
-    //             //                 }
-    //             //                 return '<span class="badge bg-primary">Producto</span>';
-    //             //             },
-    //             //         },
-    //             //         {
-    //             //             // Formato de moneda alineado a la derecha
-    //             //             targets: [6],
-    //             //             className: 'text-end fw-bold',
-    //             //             render: function (data) {
-    //             //                 return 'C$ ' + parseFloat(data).toFixed(2);
-    //             //             },
-    //             //         },
-    //             //     ],
-    //             // });
-    //             //
-    //             //
-    //             // currentReport = response;
-    //             // buildCommissionMessage(currentReport);
-    //             // updateSummaryCards(response);
-    //             // renderPendingCredits(response.pending_credits);
-    //         }).fail(function (jqXHR, textStatus, errorThrown) {
-    //             alert(textStatus + ': ' + errorThrown);
-    //         });
-    //
-    //
-    //         // let config = [{
-    //         //     targets: [-1, -2, -3],
-    //         //     class: 'text-center',
-    //         //     orderable: false,
-    //         //     // render: function (data, type, row) {
-    //         //     //     return 'C$' + parseFloat(data).toFixed(2);
-    //         //     // }
-    //         // },]
-    //         // let data = {
-    //         //     'data': parameters,
-    //         //     'inserInto': 'rowData',
-    //         //     'th': ['Nro', 'Categoria', 'Marca', 'Producto', 'Tipo de item', 'Cantidad', 'Total'],
-    //         //     'table': 'data',
-    //         //     'config': config,
-    //         //     'modal': false,
-    //         // }
-    //         // drawTables(data);
-    //
-    //     }
-    // })
-
     $('#btnSearchSalesxPresaleInfo').on('click', function () {
+        var selector = $('#selectPreSales2').val();
+        var busqueda = $('#item_type').val();
+
+        if (selector.length === 0) {
+            message_info({'Error de seleccion': 'Favor de seleccionar el usuario'})
+        } else {
+            var parameters = {
+                'action': 'search_sale_presale',
+                'presale': selector,
+                'item_type': busqueda,
+                'start_date': input_daterange.data('daterangepicker').startDate.format('YYYY-MM-DD'),
+                'end_date': input_daterange.data('daterangepicker').endDate.format('YYYY-MM-DD'),
+            };
+
+            $.ajax({
+                url: window.location.pathname,
+                type: 'POST',
+                data: parameters,
+                dataType: 'json',
+                dataSrc: "",
+                headers: {
+                    'X-CSRFToken': csrftoken
+                },
+            }).done(function (response) {
+                if (response.error) {
+                    message_error(response.error);
+                    return;
+                }
+
+                // 1. Pintar el resumen (summary) en las tarjetas
+                const s = response.summary;
+                $('#lbl-presale').text(response.presale_name);
+                $('#lbl-total-cant').text(s.total_cant);
+                $('#lbl-total-money').text('C$ ' + parseFloat(s.total_money).toFixed(2));
+                $('#lbl-pct').text(s.commission_pct);
+                $('#lbl-commission').text('C$ ' + parseFloat(s.commission_amount).toFixed(2));
+                $('#commission-summary').removeClass('d-none');
+                $('#btn-copy-send-whp').removeClass('d-none');
+
+                // 2. Pintar el detalle (items) en DataTables
+                $('#data').DataTable({
+                    destroy: true,
+                    responsive: true,
+                    autoWidth: false,
+                    data: response.items,
+                    columns: [
+                        {data: 'nro'},
+                        {data: 'category'},
+                        {data: 'brand'},
+                        {data: 'product'},
+                        {data: 'item_type'},
+                        {data: 'cant'},
+                        {data: 'total_money'},
+                    ],
+                    columnDefs: [
+                        {
+                            targets: [0, 4, 5],
+                            className: 'text-center',
+                        },
+                        {
+                            // Badge visual para diferenciar Servicio vs Producto
+                            targets: [4],
+                            orderable: false,
+                            render: function (data) {
+                                if (data === 'SERVICE') {
+                                    return '<span class="badge bg-info text-dark">Servicio</span>';
+                                }
+                                return '<span class="badge bg-primary">Producto</span>';
+                            },
+                        },
+                        {
+                            // Formato de moneda alineado a la derecha
+                            targets: [6],
+                            className: 'text-end fw-bold',
+                            render: function (data) {
+                                return 'C$ ' + parseFloat(data).toFixed(2);
+                            },
+                        },
+                    ],
+                });
+
+
+                currentReport = response;
+                buildCommissionMessage(currentReport);
+                updateSummaryCards(response);
+                renderPendingCredits(response.pending_credits);
+                renderPaymentsBreakdown(response.payments, response.summary.total_money);
+            }).fail(function (jqXHR, textStatus, errorThrown) {
+                alert(textStatus + ': ' + errorThrown);
+            });
+
+
+            // let config = [{
+            //     targets: [-1, -2, -3],
+            //     class: 'text-center',
+            //     orderable: false,
+            //     // render: function (data, type, row) {
+            //     //     return 'C$' + parseFloat(data).toFixed(2);
+            //     // }
+            // },]
+            // let data = {
+            //     'data': parameters,
+            //     'inserInto': 'rowData',
+            //     'th': ['Nro', 'Categoria', 'Marca', 'Producto', 'Tipo de item', 'Cantidad', 'Total'],
+            //     'table': 'data',
+            //     'config': config,
+            //     'modal': false,
+            // }
+            // drawTables(data);
+
+        }
+    })
+
+    $('#export-executive-pdf').on('click', function () {
         const selector = $('#selectPreSales2').val() || '';
         const busqueda = $('#item_type').val() || 'ALL';
 
@@ -207,10 +206,6 @@ $(function () {
             });
     });
 
-
-// Dentro del .done(function (response) { ... }) de loadCommissionReport:
-
-
     function buildCommissionMessage(report) {
         const s = report.summary;
         const lines = [
@@ -240,6 +235,15 @@ $(function () {
         if (s.total_pending_credit > 0) {
             lines.push(`🧾 *Crédito pendiente:* -C$ ${parseFloat(s.total_pending_credit).toFixed(2)}`);
             lines.push(`💰 *NETO A ENTREGAR:* C$ ${parseFloat(s.net_to_pay).toFixed(2)}`);
+        }
+
+        if (currentReport.payments) {
+            const p = currentReport.payments;
+            lines.push('💳 *Desglose de pagos:*');
+            if (p.cash.total > 0) lines.push(`  • Efectivo: ${formatMoney(p.cash.total)} (${p.cash.count})`);
+            if (p.pos.total > 0) lines.push(`  • POS: ${formatMoney(p.pos.total)} (${p.pos.count})`);
+            if (p.transfer.total > 0) lines.push(`  • Transferencia: ${formatMoney(p.transfer.total)} (${p.transfer.count})`);
+            if (p.credit.total > 0) lines.push(`  • Crédito: ${formatMoney(p.credit.total)} (${p.credit.count})`);
         }
 
         return lines.join('\n');
@@ -295,6 +299,41 @@ $(function () {
             .toggleClass('text-dark', net >= 0);
 
         $('#commission-summary').removeClass('d-none');
+    }
+
+    function formatMoney(value) {
+        return 'C$ ' + parseFloat(value || 0).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+    }
+
+    function renderPaymentsBreakdown(payments, totalMoney) {
+        const $section = $('#payments-breakdown-section');
+
+        if (!payments || !totalMoney || totalMoney <= 0) {
+            $section.addClass('d-none');
+            return;
+        }
+
+        const methods = ['cash', 'pos', 'transfer', 'credit'];
+        let totalInvoices = 0;
+
+        methods.forEach((key) => {
+            const item = payments[key] || {total: 0, count: 0};
+            const amount = parseFloat(item.total || 0);
+            const count = parseInt(item.count || 0, 10);
+            const pct = totalMoney > 0 ? ((amount / totalMoney) * 100).toFixed(1) : '0.0';
+
+            totalInvoices += count;
+
+            $(`#lbl-pay-${key}`).text(formatMoney(amount));
+            $(`#lbl-pay-${key}-meta`).text(`${count} fact. (${pct}%)`);
+            $(`#bar-${key}`).css('width', `${pct}%`);
+        });
+
+        $('#lbl-payments-invoices').text(`${totalInvoices} factura(s) en total`);
+        $section.removeClass('d-none');
     }
 
     function renderPendingCredits(credits) {

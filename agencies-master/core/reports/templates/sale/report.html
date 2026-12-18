@@ -112,10 +112,10 @@
                                         id="btnSearchSalesxPresaleInfo">
                                     <i class="fas fa-search"></i> Buscar
                                 </button>
-                                <button type="button" id="btn-export-executive-pdf" class="btn btn-outline-danger"
-                                        title="Exportar Reporte PDF">
-                                    <i class="fas fa-file-pdf"></i> PDF
-                                </button>
+{#                                <button type="button" id="btn-export-executive-pdf" class="btn btn-outline-danger"#}
+{#                                        title="Exportar Reporte PDF">#}
+{#                                    <i class="fas fa-file-pdf"></i> PDF#}
+{#                                </button>#}
                             </div>
 
                         </div>
@@ -195,6 +195,69 @@
                     <button type="button" id="btn-send-whatsapp" class="btn btn-success btn-sm">
                         <i class="fab fa-whatsapp"></i> Enviar por WhatsApp
                     </button>
+                </div>
+            </div>
+
+            <!-- Desglose por Método de Pago -->
+            <div id="payments-breakdown-section" class="card shadow-sm border-0 mb-3 d-none">
+                <div class="card-body py-2 px-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <small class="text-muted text-uppercase fw-bold">
+                            <i class="fas fa-wallet me-1"></i> Desglose por Método de Pago
+                        </small>
+                        <small id="lbl-payments-invoices" class="text-muted"></small>
+                    </div>
+
+                    <!-- Barra visual de proporción (%) -->
+                    <div class="progress mb-3" style="height: 8px;">
+                        <div id="bar-cash" class="progress-bar bg-success" role="progressbar" style="width: 0%"
+                             title="Efectivo"></div>
+                        <div id="bar-pos" class="progress-bar bg-primary" role="progressbar" style="width: 0%"
+                             title="POS"></div>
+                        <div id="bar-transfer" class="progress-bar bg-info" role="progressbar" style="width: 0%"
+                             title="Transferencia"></div>
+                        <div id="bar-credit" class="progress-bar bg-warning" role="progressbar" style="width: 0%"
+                             title="Crédito"></div>
+                    </div>
+
+                    <!-- 4 columnas compactas (2x2 en móvil, 4x1 en escritorio) -->
+                    <div class="row g-2 text-center text-md-start">
+                        <div class="col-6 col-md-3 border-end">
+                            <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2">
+                                <span class="badge bg-success rounded-circle p-1">&nbsp;</span>
+                                <small class="text-muted fw-semibold">Efectivo</small>
+                            </div>
+                            <div id="lbl-pay-cash" class="fw-bold fs-6 mt-1">C$ 0.00</div>
+                            <small id="lbl-pay-cash-meta" class="text-muted">0 fact. (0%)</small>
+                        </div>
+
+                        <div class="col-6 col-md-3 border-end-md">
+                            <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2">
+                                <span class="badge bg-primary rounded-circle p-1">&nbsp;</span>
+                                <small class="text-muted fw-semibold">POS / Tarjeta</small>
+                            </div>
+                            <div id="lbl-pay-pos" class="fw-bold fs-6 mt-1">C$ 0.00</div>
+                            <small id="lbl-pay-pos-meta" class="text-muted">0 fact. (0%)</small>
+                        </div>
+
+                        <div class="col-6 col-md-3 border-end">
+                            <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2">
+                                <span class="badge bg-info rounded-circle p-1">&nbsp;</span>
+                                <small class="text-muted fw-semibold">Transferencia</small>
+                            </div>
+                            <div id="lbl-pay-transfer" class="fw-bold fs-6 mt-1">C$ 0.00</div>
+                            <small id="lbl-pay-transfer-meta" class="text-muted">0 fact. (0%)</small>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2">
+                                <span class="badge bg-warning rounded-circle p-1">&nbsp;</span>
+                                <small class="text-muted fw-semibold">Crédito</small>
+                            </div>
+                            <div id="lbl-pay-credit" class="fw-bold fs-6 mt-1">C$ 0.00</div>
+                            <small id="lbl-pay-credit-meta" class="text-muted">0 fact. (0%)</small>
+                        </div>
+                    </div>
                 </div>
             </div>
 
